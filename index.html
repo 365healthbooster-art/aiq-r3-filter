@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AIQ R3 Cascading Filter &amp; Multi-Sort</title>
+    <title>AIQ R3 Real-Time Cascading Filter &amp; Multi-Sort</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <style>
         * {
@@ -448,7 +448,7 @@
 <div class="box">
     <div class="header-top">
         <h2>AIQ R3 Cascading Filter &amp; Multi-Sort</h2>
-        <span class="badge-pill">Auto-Load • 3-Level Filter • Unlimited Sorting</span>
+        <span class="badge-pill">Real-Time Sync • 3-Level Filter • Unlimited Sorting</span>
     </div>
 
     <div class="dataset-bar">
@@ -615,7 +615,7 @@
 
             colSelect.addEventListener('change', function() {
                 sortRules[idx].col = colSelect.value;
-                refreshAllCascades();
+                computeAndRender();
             });
             rowDiv.appendChild(colSelect);
 
@@ -632,7 +632,7 @@
 
             dirSelect.addEventListener('change', function() {
                 sortRules[idx].dir = dirSelect.value;
-                refreshAllCascades();
+                computeAndRender();
             });
             rowDiv.appendChild(dirSelect);
 
@@ -644,7 +644,7 @@
                 removeBtn.addEventListener('click', function() {
                     sortRules.splice(idx, 1);
                     renderSortRulesUI();
-                    refreshAllCascades();
+                    computeAndRender();
                 });
                 rowDiv.appendChild(removeBtn);
             }
@@ -656,6 +656,7 @@
     addSortBtn.addEventListener('click', function() {
         sortRules.push({ col: '__NONE__', dir: 'asc' });
         renderSortRulesUI();
+        computeAndRender();
     });
 
     function parseWorkbookBuffer(buffer, labelName) {
@@ -705,36 +706,57 @@
         sortRules = [{ col: '__NONE__', dir: 'asc' }];
         renderSortRulesUI();
 
-        val1El.value = '__ALL__';
-        val2El.value = '__ALL__';
-        val3El.value = '__ALL__';
-        refreshAllCascades();
-        setStatus('લોડ થયું: ' + labelName + ' (' + allRows.length + ' rows, ' + headers.length + ' columns)', '#15803d');
+        rebuildLevel1Options(true);
+        setStatus('ઓટો-લોડ થયું: ' + labelName + ' (' + allRows.length + ' rows, ' + headers.length + ' columns)', '#15803d');
+    }
+
+    function buildCandidateUrls(fileName) {
+        const encoded = encodeURIComponent(fileName);
+        const urls = ['./' + encoded];
+        const host = window.location.hostname || '';
+        const pathParts = (window.location.pathname || '/').split('/').filter(Boolean);
+
+        if (host.endsWith('.github.io')) {
+            const owner = host.replace('.github.io', '');
+            const repo = pathParts.length > 0 ? pathParts[0] : '';
+            if (owner && repo) {
+                urls.push('https://raw.githubusercontent.com/' + owner + '/' + repo + '/main/' + encoded);
+            }
+        }
+        return urls;
+    }
+
+    function fetchFromUrls(urls, index, fileName) {
+        if (index >= urls.length) {
+            setStatus('ફાઇલ (' + fileName + ') ઓટો-લોડ થઈ શકી નથી. GitHub repository માં આ જ નામે ફાઇલ છે કે નહીં તે તપાસો.', '#dc2626');
+            return;
+        }
+        fetch(urls[index], { cache: 'no-store' })
+            .then(function(resp) {
+                if (!resp.ok) {
+                    throw new Error('Status ' + resp.status);
+                }
+                return resp.arrayBuffer();
+            })
+            .then(function(buffer) {
+                parseWorkbookBuffer(buffer, fileName);
+            })
+            .catch(function() {
+                fetchFromUrls(urls, index + 1, fileName);
+            });
     }
 
     function autoLoadExcel(fileName) {
         setActiveTab(fileName);
-        setStatus(fileName + ' લોડ થઈ રહી છે...', '#2563eb');
+        setStatus(fileName + ' ઓટો-કનેક્ટ થઈ રહી છે...', '#2563eb');
 
         loadXlsxScript(function(loaded) {
             if (!loaded) {
                 setStatus('ભૂલ: SheetJS (XLSX) લાઇબ્રેરી લોડ થઈ શકી નથી.', '#dc2626');
                 return;
             }
-
-            fetch('./' + encodeURIComponent(fileName), { cache: 'no-store' })
-                .then(function(resp) {
-                    if (!resp.ok) {
-                        throw new Error('ફાઇલ મળી નથી (' + fileName + ', Status ' + resp.status + '). GitHub repository ના root માં આ જ નામે ફાઇલ છે કે નહીં તે તપાસો.');
-                    }
-                    return resp.arrayBuffer();
-                })
-                .then(function(buffer) {
-                    parseWorkbookBuffer(buffer, fileName);
-                })
-                .catch(function(err) {
-                    setStatus('ભૂલ: ' + (err && err.message ? err.message : 'ફાઇલ લોડ થઈ શકી નથી.'), '#dc2626');
-                });
+            const urls = buildCandidateUrls(fileName);
+            fetchFromUrls(urls, 0, fileName);
         });
     }
 
@@ -777,17 +799,22 @@
     }
 
     function getUniqueSortedValues(rows, colName) {
-        const set = new Set();
+        const map = new Map();
         rows.forEach(function(r) {
-            const v = (r[colName] || '').trim();
-            if (v !== '') set.add(v);
+            const raw = r[colName] !== undefined && r[colName] !== null ? String(r[colName]).trim() : '';
+            if (raw !== '') {
+                const key = raw.toLowerCase();
+                if (!map.has(key)) {
+                    map.set(key, raw);
+                }
+            }
         });
-        return Array.from(set).sort(function(a, b) {
+        return Array.from(map.values()).sort(function(a, b) {
             return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
         });
     }
 
-    function fillValueDropdown(selectEl, values, previousValue) {
+    function setDropdownOptions(selectEl, values, resetToAll) {
         selectEl.innerHTML = '';
         const allOpt = document.createElement('option');
         allOpt.value = '__ALL__';
@@ -801,9 +828,8 @@
             selectEl.appendChild(opt);
         });
 
-        if (previousValue && values.indexOf(previousValue) !== -1) {
-            selectEl.value = previousValue;
-        } else {
+        selectEl.value = '__ALL__';
+        if (!resetToAll && values.length === 0) {
             selectEl.value = '__ALL__';
         }
     }
@@ -812,9 +838,36 @@
         if (!colName || !selectedVal || selectedVal === '__ALL__') {
             return rows;
         }
+        const target = String(selectedVal).trim().toLowerCase();
         return rows.filter(function(r) {
-            return (r[colName] || '').trim() === selectedVal;
+            const cellVal = r[colName] !== undefined && r[colName] !== null ? String(r[colName]).trim().toLowerCase() : '';
+            return cellVal === target;
         });
+    }
+
+    // Real-time cascading steps: Level 1 -> Level 2 -> Level 3 -> Sort & Table
+    function rebuildLevel1Options(resetDownstream) {
+        if (allRows.length === 0) return;
+        const v1List = getUniqueSortedValues(allRows, col1El.value);
+        setDropdownOptions(val1El, v1List, true);
+        rebuildLevel2Options(true);
+    }
+
+    function rebuildLevel2Options(resetDownstream) {
+        if (allRows.length === 0) return;
+        const step1Rows = filterByLevel(allRows, col1El.value, val1El.value);
+        const v2List = getUniqueSortedValues(step1Rows, col2El.value);
+        setDropdownOptions(val2El, v2List, true);
+        rebuildLevel3Options(true);
+    }
+
+    function rebuildLevel3Options(resetDownstream) {
+        if (allRows.length === 0) return;
+        const step1Rows = filterByLevel(allRows, col1El.value, val1El.value);
+        const step2Rows = filterByLevel(step1Rows, col2El.value, val2El.value);
+        const v3List = getUniqueSortedValues(step2Rows, col3El.value);
+        setDropdownOptions(val3El, v3List, true);
+        computeAndRender();
     }
 
     function compareSingleRule(a, b, rule) {
@@ -857,28 +910,14 @@
         });
     }
 
-    function refreshAllCascades() {
+    function computeAndRender() {
         if (allRows.length === 0) return;
 
-        const prevV1 = val1El.value;
-        const v1Options = getUniqueSortedValues(allRows, col1El.value);
-        fillValueDropdown(val1El, v1Options, prevV1);
-
         const step1Rows = filterByLevel(allRows, col1El.value, val1El.value);
-
-        const prevV2 = val2El.value;
-        const v2Options = getUniqueSortedValues(step1Rows, col2El.value);
-        fillValueDropdown(val2El, v2Options, prevV2);
-
         const step2Rows = filterByLevel(step1Rows, col2El.value, val2El.value);
+        const step3Rows = filterByLevel(step2Rows, col3El.value, val3El.value);
 
-        const prevV3 = val3El.value;
-        const v3Options = getUniqueSortedValues(step2Rows, col3El.value);
-        fillValueDropdown(val3El, v3Options, prevV3);
-
-        const filtered = filterByLevel(step2Rows, col3El.value, val3El.value);
-        finalRows = applyMultiSort(filtered);
-
+        finalRows = applyMultiSort(step3Rows);
         renderSummaryAndTable();
     }
 
@@ -917,46 +956,34 @@
     });
 
     col1El.addEventListener('change', function() {
-        val1El.value = '__ALL__';
-        val2El.value = '__ALL__';
-        val3El.value = '__ALL__';
-        refreshAllCascades();
+        rebuildLevel1Options(true);
     });
 
     val1El.addEventListener('change', function() {
-        val2El.value = '__ALL__';
-        val3El.value = '__ALL__';
-        refreshAllCascades();
+        rebuildLevel2Options(true);
     });
 
     col2El.addEventListener('change', function() {
-        val2El.value = '__ALL__';
-        val3El.value = '__ALL__';
-        refreshAllCascades();
+        rebuildLevel2Options(true);
     });
 
     val2El.addEventListener('change', function() {
-        val3El.value = '__ALL__';
-        refreshAllCascades();
+        rebuildLevel3Options(true);
     });
 
     col3El.addEventListener('change', function() {
-        val3El.value = '__ALL__';
-        refreshAllCascades();
+        rebuildLevel3Options(true);
     });
 
     val3El.addEventListener('change', function() {
-        refreshAllCascades();
+        computeAndRender();
     });
 
     document.getElementById('resetBtn').addEventListener('click', function() {
         if (allRows.length === 0) return;
-        val1El.value = '__ALL__';
-        val2El.value = '__ALL__';
-        val3El.value = '__ALL__';
         sortRules = [{ col: '__NONE__', dir: 'asc' }];
         renderSortRulesUI();
-        refreshAllCascades();
+        rebuildLevel1Options(true);
     });
 
     document.getElementById('exportBtn').addEventListener('click', function() {
@@ -1007,7 +1034,6 @@
         window.print();
     });
 
-    // પહેલા શોર્ટિંગ UI તૈયાર કરો જેથી બટન/ઓપ્શનો હંમેશા ઉપલબ્ધ રહે
     renderSortRulesUI();
 
     if (document.readyState === 'loading') {
