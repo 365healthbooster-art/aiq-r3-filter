@@ -530,18 +530,18 @@
 <script>
 (function() {
     const DEFAULT_FILE = 'AIQR3CLEAR.xlsx';
-    const DEFAULT_COLUMN_NAMES = {
-        1: 'State Name',
-        2: 'InstituteType',
-        3: 'Institute',
-        4: 'Quota',
-        5: 'Branch',
-        6: 'Category',
-        7: 'Total Seats'
-    };
+    const FIXED_COLUMN_NAMES = [
+        'State Name',
+        'InstituteType',
+        'Institute',
+        'Quota',
+        'Branch',
+        'Category',
+        'Total Seats'
+    ];
 
     let activeFileName = DEFAULT_FILE;
-    let headers = [];
+    let headers = FIXED_COLUMN_NAMES.slice();
     let allRows = [];
     let finalRows = [];
 
@@ -583,13 +583,11 @@
             .trim();
     }
 
-    function normalizeColumnName(rawName, idx) {
-        const colNum = idx + 1;
-        const cleaned = cleanCell(rawName);
-        if (!cleaned || /^column[\s_-]*0*\d+$/i.test(cleaned)) {
-            return DEFAULT_COLUMN_NAMES[colNum] || ('Column_' + colNum);
+    function forceColumnName(idx) {
+        if (idx < FIXED_COLUMN_NAMES.length) {
+            return FIXED_COLUMN_NAMES[idx];
         }
-        return cleaned;
+        return 'Column_' + (idx + 1);
     }
 
     function loadXlsxScript(callback) {
@@ -619,20 +617,21 @@
     }
 
     function resetStateBeforeLoad() {
-        headers = [];
+        headers = FIXED_COLUMN_NAMES.slice();
         allRows = [];
         finalRows = [];
-        [col1El, col2El, col3El, val1El, val2El, val3El].forEach(function(sel) {
+        populateFilterColumns();
+        [val1El, val2El, val3El].forEach(function(sel) {
             sel.innerHTML = '';
         });
+        renderSortRulesUI();
         document.getElementById('thead').innerHTML = '<tr><th>ડેટા લોડ થઈ રહ્યો છે...</th></tr>';
         document.getElementById('tbody').innerHTML = '<tr><td style="text-align:center; color:#64748b; padding:24px;">કૃપા કરીને રાહ જુઓ...</td></tr>';
     }
 
     function getAvailableColumns() {
         if (headers && headers.length > 0) return headers;
-        if (allRows && allRows.length > 0) return Object.keys(allRows[0]);
-        return [];
+        return FIXED_COLUMN_NAMES.slice();
     }
 
     function renderSortRulesUI() {
@@ -648,7 +647,9 @@
             tag.textContent = 'Sort #' + (idx + 1);
             rowDiv.appendChild(tag);
 
+            // 1st select in each sort rule: Column selector
             const colSelect = document.createElement('select');
+            colSelect.setAttribute('data-role', 'sort-column');
             const noneOpt = document.createElement('option');
             noneOpt.value = '__NONE__';
             noneOpt.textContent = '-- Column પસંદ કરો --';
@@ -674,7 +675,9 @@
             });
             rowDiv.appendChild(colSelect);
 
+            // 2nd select in each sort rule: Direction selector
             const dirSelect = document.createElement('select');
+            dirSelect.setAttribute('data-role', 'sort-direction');
             const ascOpt = document.createElement('option');
             ascOpt.value = 'asc';
             ascOpt.textContent = 'Ascending (Low → High / A → Z)';
@@ -750,17 +753,15 @@
             throw new Error('કોઈ હેડર/ડેટા મળ્યો નથી.');
         }
 
-        const seenHeaders = {};
-        headers = rows2D[headerIdx].map(function(h, idx) {
-            let name = normalizeColumnName(h, idx);
-            if (seenHeaders[name]) {
-                seenHeaders[name] += 1;
-                name = name + '_' + seenHeaders[name];
-            } else {
-                seenHeaders[name] = 1;
-            }
-            return name;
-        });
+        const maxCols = Math.max(
+            FIXED_COLUMN_NAMES.length,
+            (rows2D[headerIdx] || []).length
+        );
+
+        headers = [];
+        for (let idx = 0; idx < maxCols; idx++) {
+            headers.push(forceColumnName(idx));
+        }
 
         allRows = rows2D.slice(headerIdx + 1)
             .filter(function(r) {
@@ -1107,6 +1108,7 @@
         window.print();
     });
 
+    populateFilterColumns();
     renderSortRulesUI();
 
     if (document.readyState === 'loading') {
