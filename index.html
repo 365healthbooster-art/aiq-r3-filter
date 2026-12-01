@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AIQ R3 Cascading Filter &amp; Multi-Sort</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #eef2f7;
+            color: #0f172a;
+            margin: 0;
+            padding: 20px 14px;
+        }
+
+        .box {
+            max-width: 1280px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            padding: 24px;
+            border-radius: 16px;
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+            border: 1px solid #e2e8f0;
+        }
+
+        .header-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding-bottom: 14px;
+            margin-bottom: 18px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        h2 {
+            margin: 0;
+            font-size: 21px;
+            color: #115e59;
+        }
+
+        .badge-pill {
+            background-color: #f0fdfa;
+            color: #115e59;
+            border: 1px solid #99f6e4;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .dataset-bar {
+            background-color: #f0fdfa;
+            border: 1px solid #99f6e4;
+            padding: 14px 16px;
+            border-radius: 12px;
+            margin-bottom: 18px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .file-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .tab-btn {
+            border: 2px solid #0f766e;
+            background-color: #ffffff;
+            color: #0f766e;
+            padding: 9px 16px;
+            border-radius: 9px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .tab-btn.active {
+            background-color: #0f766e;
+            color: #ffffff;
+        }
+
+        #msg {
+            font-weight: 700;
+            font-size: 13px;
+            color: #0f766e;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .step-card {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-top: 4px solid #2563eb;
+            border-radius: 12px;
+            padding: 14px;
+        }
+
+        .step-card.s2 {
+            border-top-color: #d97706;
+        }
+
+        .step-card.s3 {
+            border-top-color: #15803d;
+        }
+
+        .step-title {
+            font-weight: 700;
+            font-size: 14px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .step-num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            color: #ffffff;
+            font-size: 12px;
+            background-color: #2563eb;
+        }
+
+        .s2 .step-num {
+            background-color: #d97706;
+        }
+
+        .s3 .step-num {
+            background-color: #15803d;
+        }
+
+        label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #64748b;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        select {
+            padding: 9px 11px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 13px;
+            background-color: #ffffff;
+            color: #0f172a;
+        }
+
+        .step-card select {
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        .sort-section {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-bottom: 16px;
+        }
+
+        .sort-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .sort-heading {
+            font-size: 14px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .add-sort-btn {
+            border: none;
+            background-color: #0f766e;
+            color: #ffffff;
+            padding: 7px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .add-sort-btn:hover {
+            background-color: #115e59;
+        }
+
+        .sort-rules-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .sort-rule-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+            padding: 10px 12px;
+            border-radius: 9px;
+        }
+
+        .sort-priority-tag {
+            background-color: #e2e8f0;
+            color: #0f172a;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 5px 10px;
+            border-radius: 6px;
+        }
+
+        .sort-rule-row select {
+            min-width: 170px;
+            flex: 1;
+        }
+
+        .remove-sort-btn {
+            border: none;
+            background-color: #fee2e2;
+            color: #b91c1c;
+            padding: 8px 11px;
+            border-radius: 7px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .remove-sort-btn:hover {
+            background-color: #fecaca;
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        button.action-btn {
+            border: none;
+            padding: 10px 16px;
+            border-radius: 9px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            color: #ffffff;
+            background-color: #0f766e;
+        }
+
+        button.action-btn:hover {
+            background-color: #115e59;
+        }
+
+        button.blue {
+            background-color: #2563eb;
+        }
+
+        button.blue:hover {
+            background-color: #1d4ed8;
+        }
+
+        button.gray {
+            background-color: #475569;
+        }
+
+        button.gray:hover {
+            background-color: #334155;
+        }
+
+        .summary {
+            background-color: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            padding: 11px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 14px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .print-filter-banner {
+            display: none;
+        }
+
+        .table-container {
+            overflow: auto;
+            max-height: 560px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        th, td {
+            border: 1px solid #e2e8f0;
+            padding: 8px 10px;
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        th {
+            background-color: #0f766e;
+            color: #ffffff;
+            position: sticky;
+            top: 0;
+            font-weight: 600;
+        }
+
+        tbody tr:nth-child(even) {
+            background-color: #f8fafc;
+        }
+
+        @media print {
+            body {
+                background-color: #ffffff;
+                padding: 0;
+                color: #000000;
+                font-size: 10pt;
+            }
+
+            .box {
+                max-width: 100%;
+                box-shadow: none;
+                border: none;
+                padding: 0;
+                border-radius: 0;
+            }
+
+            .dataset-bar,
+            .grid-3,
+            .sort-section,
+            .actions,
+            .badge-pill,
+            button {
+                display: none;
+            }
+
+            .header-top {
+                border-bottom: 2px solid #0f766e;
+                padding-bottom: 8px;
+                margin-bottom: 10px;
+            }
+
+            h2 {
+                font-size: 16pt;
+                color: #000000;
+            }
+
+            .print-filter-banner {
+                display: block;
+                background-color: #f8fafc;
+                border: 1px solid #cbd5e1;
+                border-left: 4px solid #0f766e;
+                padding: 8px 12px;
+                margin-bottom: 10px;
+                font-size: 10pt;
+            }
+
+            .summary {
+                background-color: #f1f5f9;
+                border: 1px solid #cbd5e1;
+                padding: 7px 12px;
+                margin-bottom: 10px;
+                font-size: 10pt;
+            }
+
+            .table-container {
+                max-height: none;
+                overflow: visible;
+                border: 1px solid #94a3b8;
+                border-radius: 0;
+            }
+
+            table {
+                width: 100%;
+                font-size: 9pt;
+                border-collapse: collapse;
+            }
+
+            thead {
+                display: table-header-group;
+            }
+
+            tr {
+                page-break-inside: avoid;
+                break-inside: avoid;
+            }
+
+            th, td {
+                white-space: normal;
+                word-wrap: break-word;
+                overflow-wrap: break-word;
+                padding: 5px 7px;
+                border: 1px solid #cbd5e1;
+            }
+
+            th {
+                position: static;
+                background-color: #0f766e;
+                color: #ffffff;
+            }
+
+            tbody tr:nth-child(even) {
+                background-color: #f8fafc;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="box">
+    <div class="header-top">
+        <h2>AIQ R3 Cascading Filter &amp; Multi-Sort</h2>
+        <span class="badge-pill">Auto-Load • 3-Level Filter • Unlimited Sorting</span>
+    </div>
+
+    <div class="dataset-bar">
+        <div class="file-tabs">
+            <button type="button" class="tab-btn active" id="btnClear" data-file="AIQR3CLEAR.xlsx">AIQR3CLEAR.xlsx</button>
+            <button type="button" class="tab-btn" id="btnVirtual" data-file="AIQR3VIRTUAL.xlsx">AIQR3VIRTUAL.xlsx</button>
+        </div>
+        <div id="msg">AIQR3CLEAR.xlsx ઓટો-લોડ થઈ રહી છે...</div>
+    </div>
+
+    <div class="grid-3">
+        <div class="step-card s1">
+            <div class="step-title"><span class="step-num">1</span> પહેલું ફિલ્ટર (Main)</div>
+            <label>Column પસંદ કરો:</label>
+            <select id="col1"></select>
+            <label>Value પસંદ કરો:</label>
+            <select id="val1"></select>
+        </div>
+
+        <div class="step-card s2">
+            <div class="step-title"><span class="step-num">2</span> બીજું ફિલ્ટર (Sub-Filter)</div>
+            <label>Column પસંદ કરો:</label>
+            <select id="col2"></select>
+            <label>Value પસંદ કરો:</label>
+            <select id="val2"></select>
+        </div>
+
+        <div class="step-card s3">
+            <div class="step-title"><span class="step-num">3</span> ત્રીજું ફિલ્ટર (Final Filter)</div>
+            <label>Column પસંદ કરો:</label>
+            <select id="col3"></select>
+            <label>Value પસંદ કરો:</label>
+            <select id="val3"></select>
+        </div>
+    </div>
+
+    <div class="sort-section">
+        <div class="sort-header">
+            <span class="sort-heading">Sorting નિયમો (ક્રમવાર પ્રાથમિકતા: 1 → 2 → 3 → 4...)</span>
+            <button type="button" class="add-sort-btn" id="addSortBtn">+ શોર્ટિંગ ઉમેરો</button>
+        </div>
+        <div class="sort-rules-list" id="sortRulesList"></div>
+    </div>
+
+    <div class="actions">
+        <button class="action-btn gray" type="button" id="resetBtn">બધા ફિલ્ટર અને Sort Reset કરો</button>
+        <button class="action-btn blue" type="button" id="exportBtn">ફિલ્ટર થયેલ Excel ડાઉનલોડ કરો</button>
+        <button class="action-btn" type="button" id="printBtn">Print / PDF સેવ કરો</button>
+    </div>
+
+    <div class="print-filter-banner" id="printBanner"></div>
+
+    <div class="summary" id="summaryBar">
+        <span>Active File: AIQR3CLEAR.xlsx</span>
+        <span>કુલ Records: 0 | Final Matching Records: 0</span>
+    </div>
+
+    <div class="table-container">
+        <table>
+            <thead id="thead">
+                <tr><th>ડેટા લોડ થઈ રહ્યો છે...</th></tr>
+            </thead>
+            <tbody id="tbody">
+                <tr><td style="text-align:center; color:#64748b; padding:24px;">કૃપા કરીને રાહ જુઓ...</td></tr>
+            </tbody>
+        </table>
+    </div>
