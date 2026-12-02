@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AIQ R3 Fast Cascading Filter</title>
+    <title>AIQ R3 Multi-Priority Cascading Filter</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <style>
         * {
@@ -15,14 +15,14 @@
             background-color: #eef2f7;
             color: #0f172a;
             margin: 0;
-            padding: 18px 12px;
+            padding: 16px 10px;
         }
 
         .box {
             max-width: 1280px;
             margin: 0 auto;
             background-color: #ffffff;
-            padding: 20px;
+            padding: 18px;
             border-radius: 16px;
             box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
             border: 1px solid #e2e8f0;
@@ -34,14 +34,14 @@
             justify-content: space-between;
             flex-wrap: wrap;
             gap: 10px;
-            padding-bottom: 14px;
-            margin-bottom: 16px;
+            padding-bottom: 12px;
+            margin-bottom: 14px;
             border-bottom: 2px solid #e2e8f0;
         }
 
         h2 {
             margin: 0;
-            font-size: 20px;
+            font-size: 19px;
             color: #115e59;
         }
 
@@ -49,7 +49,7 @@
             background-color: #f0fdfa;
             color: #115e59;
             border: 1px solid #99f6e4;
-            padding: 6px 12px;
+            padding: 5px 12px;
             border-radius: 999px;
             font-size: 12px;
             font-weight: 700;
@@ -58,12 +58,12 @@
         .dataset-bar {
             background-color: #f0fdfa;
             border: 1px solid #99f6e4;
-            padding: 14px;
+            padding: 12px 14px;
             border-radius: 12px;
             margin-bottom: 16px;
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 8px;
         }
 
         .file-tabs {
@@ -76,7 +76,7 @@
             border: 2px solid #0f766e;
             background-color: #ffffff;
             color: #0f766e;
-            padding: 9px 15px;
+            padding: 8px 14px;
             border-radius: 9px;
             font-size: 13px;
             font-weight: 700;
@@ -106,7 +106,7 @@
 
         .grid-3 {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
             gap: 14px;
             margin-bottom: 16px;
         }
@@ -117,6 +117,8 @@
             border-top: 4px solid #2563eb;
             border-radius: 12px;
             padding: 14px;
+            display: flex;
+            flex-direction: column;
         }
 
         .step-card.s2 {
@@ -127,13 +129,20 @@
             border-top-color: #15803d;
         }
 
+        .step-header-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
         .step-title {
             font-weight: 700;
             font-size: 14px;
-            margin-bottom: 10px;
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 7px;
         }
 
         .step-num {
@@ -156,6 +165,21 @@
             background-color: #15803d;
         }
 
+        .clear-level-btn {
+            border: 1px solid #cbd5e1;
+            background-color: #ffffff;
+            color: #475569;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .clear-level-btn:hover {
+            background-color: #e2e8f0;
+        }
+
         label {
             font-size: 12px;
             font-weight: 600;
@@ -164,15 +188,113 @@
             margin-bottom: 4px;
         }
 
-        select {
+        select, input[type="text"].search-input {
             width: 100%;
-            padding: 9px 11px;
+            padding: 8px 10px;
             border: 1px solid #cbd5e1;
             border-radius: 8px;
             font-size: 13px;
-            margin-bottom: 10px;
+            margin-bottom: 8px;
             background-color: #ffffff;
             color: #0f172a;
+        }
+
+        .selected-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            min-height: 26px;
+            margin-bottom: 8px;
+        }
+
+        .chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background-color: #0f766e;
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 999px;
+            cursor: pointer;
+        }
+
+        .chip .chip-num {
+            background-color: #ffffff;
+            color: #0f766e;
+            border-radius: 50%;
+            padding: 0 5px;
+            font-size: 10px;
+            font-weight: 800;
+        }
+
+        .chip-all-hint {
+            font-size: 11px;
+            color: #64748b;
+            font-style: italic;
+            padding: 3px 0;
+        }
+
+        .multi-list {
+            border: 1px solid #cbd5e1;
+            background-color: #ffffff;
+            border-radius: 8px;
+            max-height: 185px;
+            overflow-y: auto;
+            padding: 4px;
+        }
+
+        .multi-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 7px 9px;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            border-bottom: 1px solid #f1f5f9;
+            user-select: none;
+        }
+
+        .multi-item:last-child {
+            border-bottom: none;
+        }
+
+        .multi-item:hover {
+            background-color: #f1f5f9;
+        }
+
+        .multi-item.selected {
+            background-color: #f0fdfa;
+            color: #0f766e;
+            font-weight: 700;
+            border: 1px solid #99f6e4;
+        }
+
+        .multi-item-text {
+            flex: 1;
+            word-break: break-word;
+        }
+
+        .priority-badge {
+            min-width: 26px;
+            height: 22px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 800;
+            background-color: #e2e8f0;
+            color: #64748b;
+            padding: 0 6px;
+        }
+
+        .multi-item.selected .priority-badge {
+            background-color: #0f766e;
+            color: #ffffff;
         }
 
         .actions {
@@ -180,7 +302,7 @@
             flex-wrap: wrap;
             gap: 10px;
             align-items: center;
-            margin-bottom: 16px;
+            margin-bottom: 14px;
         }
 
         button.action-btn {
@@ -363,8 +485,8 @@
 
 <div class="box">
     <div class="header-top">
-        <h2>AIQ R3 Cascading Filter</h2>
-        <span class="badge-pill">Fast File Mode • 3-Level Filter</span>
+        <h2>AIQ R3 Multi-Priority Cascading Filter</h2>
+        <span class="badge-pill">Multi-Select Priority (#1, #2, #3...) • 3-Level Filter</span>
     </div>
 
     <div class="dataset-bar">
@@ -380,28 +502,46 @@
     </div>
 
     <div class="grid-3">
+        <!-- Level 1 -->
         <div class="step-card s1">
-            <div class="step-title"><span class="step-num">1</span> પહેલું ફિલ્ટર (Main)</div>
+            <div class="step-header-row">
+                <div class="step-title"><span class="step-num">1</span> પહેલું ફિલ્ટર (Main)</div>
+                <button type="button" class="clear-level-btn" data-level="1">All / Clear</button>
+            </div>
             <label>Column પસંદ કરો:</label>
             <select id="col1"></select>
-            <label>Value પસંદ કરો:</label>
-            <select id="val1"></select>
+            <label>ક્રમવાર પ્રાયોરિટી પસંદ કરો (1 → 2 → 3...):</label>
+            <div class="selected-chips" id="chips1"></div>
+            <input type="text" class="search-input" id="search1" placeholder="શોધો (Search)...">
+            <div class="multi-list" id="list1"></div>
         </div>
 
+        <!-- Level 2 -->
         <div class="step-card s2">
-            <div class="step-title"><span class="step-num">2</span> બીજું ફિલ્ટર (Sub-Filter)</div>
+            <div class="step-header-row">
+                <div class="step-title"><span class="step-num">2</span> બીજું ફિલ્ટર (Sub-Filter)</div>
+                <button type="button" class="clear-level-btn" data-level="2">All / Clear</button>
+            </div>
             <label>Column પસંદ કરો:</label>
             <select id="col2"></select>
-            <label>Value પસંદ કરો:</label>
-            <select id="val2"></select>
+            <label>ક્રમવાર પ્રાયોરિટી પસંદ કરો (1 → 2 → 3...):</label>
+            <div class="selected-chips" id="chips2"></div>
+            <input type="text" class="search-input" id="search2" placeholder="શોધો (Search)...">
+            <div class="multi-list" id="list2"></div>
         </div>
 
+        <!-- Level 3 -->
         <div class="step-card s3">
-            <div class="step-title"><span class="step-num">3</span> ત્રીજું ફિલ્ટર (Final Filter)</div>
+            <div class="step-header-row">
+                <div class="step-title"><span class="step-num">3</span> ત્રીજું ફિલ્ટર (Final Filter)</div>
+                <button type="button" class="clear-level-btn" data-level="3">All / Clear</button>
+            </div>
             <label>Column પસંદ કરો:</label>
             <select id="col3"></select>
-            <label>Value પસંદ કરો:</label>
-            <select id="val3"></select>
+            <label>ક્રમવાર પ્રાયોરિટી પસંદ કરો (1 → 2 → 3...):</label>
+            <div class="selected-chips" id="chips3"></div>
+            <input type="text" class="search-input" id="search3" placeholder="શોધો (Search)...">
+            <div class="multi-list" id="list3"></div>
         </div>
     </div>
 
@@ -448,16 +588,47 @@
     let allRows = [];
     let finalRows = [];
 
+    // Ordered arrays of selected values per level (index 0 => Priority #1, index 1 => Priority #2, etc.)
+    const selectedByLevel = {
+        1: [],
+        2: [],
+        3: []
+    };
+
+    const availableOptionsByLevel = {
+        1: [],
+        2: [],
+        3: []
+    };
+
     const msgEl = document.getElementById('msg');
     const btnClear = document.getElementById('btnClear');
     const btnVirtual = document.getElementById('btnVirtual');
     const manualFileEl = document.getElementById('manualFile');
-    const col1El = document.getElementById('col1');
-    const col2El = document.getElementById('col2');
-    const col3El = document.getElementById('col3');
-    const val1El = document.getElementById('val1');
-    const val2El = document.getElementById('val2');
-    const val3El = document.getElementById('val3');
+
+    const colEls = {
+        1: document.getElementById('col1'),
+        2: document.getElementById('col2'),
+        3: document.getElementById('col3')
+    };
+
+    const chipsEls = {
+        1: document.getElementById('chips1'),
+        2: document.getElementById('chips2'),
+        3: document.getElementById('chips3')
+    };
+
+    const searchEls = {
+        1: document.getElementById('search1'),
+        2: document.getElementById('search2'),
+        3: document.getElementById('search3')
+    };
+
+    const listEls = {
+        1: document.getElementById('list1'),
+        2: document.getElementById('list2'),
+        3: document.getElementById('list3')
+    };
 
     function setStatus(text, color) {
         msgEl.textContent = text;
@@ -558,8 +729,15 @@
         }
 
         allRows = parsed;
+        selectedByLevel[1] = [];
+        selectedByLevel[2] = [];
+        selectedByLevel[3] = [];
+        searchEls[1].value = '';
+        searchEls[2].value = '';
+        searchEls[3].value = '';
+
         populateFilterColumns();
-        rebuildLevel1Options();
+        rebuildLevel(1, true);
         setStatus('લોડ થયું: ' + labelName + ' (' + allRows.length + ' rows)', '#15803d');
     }
 
@@ -600,7 +778,8 @@
 
     function populateFilterColumns() {
         const cols = getAvailableColumns();
-        [col1El, col2El, col3El].forEach(function(sel, idx) {
+        [1, 2, 3].forEach(function(lvl, idx) {
+            const sel = colEls[lvl];
             const frag = document.createDocumentFragment();
             cols.forEach(function(h, hIdx) {
                 const opt = document.createElement('option');
@@ -628,58 +807,190 @@
         });
     }
 
-    function setDropdownOptions(selectEl, values) {
-        const frag = document.createDocumentFragment();
-        const allOpt = document.createElement('option');
-        allOpt.value = '__ALL__';
-        allOpt.textContent = '-- બધા (All) --';
-        frag.appendChild(allOpt);
-
-        for (let i = 0; i < values.length; i++) {
-            const opt = document.createElement('option');
-            opt.value = values[i];
-            opt.textContent = values[i];
-            frag.appendChild(opt);
+    function filterRowsBySelectedList(rows, colName, selectedList) {
+        if (!colName || !selectedList || selectedList.length === 0) {
+            return rows;
         }
-        selectEl.innerHTML = '';
-        selectEl.appendChild(frag);
-        selectEl.value = '__ALL__';
-    }
-
-    function filterByLevel(rows, colName, selectedVal) {
-        if (!colName || !selectedVal || selectedVal === '__ALL__') return rows;
-        const target = selectedVal.toLowerCase();
+        const allowedSet = new Set(selectedList.map(function(v) { return v.toLowerCase(); }));
         return rows.filter(function(r) {
-            return (r[colName] || '').toLowerCase() === target;
+            return allowedSet.has((r[colName] || '').toLowerCase());
         });
     }
 
-    function rebuildLevel1Options() {
-        if (allRows.length === 0) return;
-        setDropdownOptions(val1El, getUniqueSortedValues(allRows, col1El.value));
-        rebuildLevel2Options();
+    function renderChipsForLevel(lvl) {
+        const container = chipsEls[lvl];
+        const selList = selectedByLevel[lvl];
+        container.innerHTML = '';
+
+        if (!selList || selList.length === 0) {
+            container.innerHTML = '<span class="chip-all-hint">હાલ: બધા (All) — ક્રમવાર પસંદ કરવા નીચે ક્લિક કરો</span>';
+            return;
+        }
+
+        selList.forEach(function(val, idx) {
+            const chip = document.createElement('span');
+            chip.className = 'chip';
+            chip.title = 'દૂર કરવા ક્લિક કરો';
+            chip.innerHTML = '<span class="chip-num">' + (idx + 1) + '</span> ' + escapeHtml(val) + ' ✕';
+            chip.addEventListener('click', function() {
+                toggleSelection(lvl, val);
+            });
+            container.appendChild(chip);
+        });
     }
 
-    function rebuildLevel2Options() {
-        if (allRows.length === 0) return;
-        const step1 = filterByLevel(allRows, col1El.value, val1El.value);
-        setDropdownOptions(val2El, getUniqueSortedValues(step1, col2El.value));
-        rebuildLevel3Options();
+    function renderOptionsListForLevel(lvl) {
+        const listEl = listEls[lvl];
+        const options = availableOptionsByLevel[lvl] || [];
+        const selList = selectedByLevel[lvl] || [];
+        const query = (searchEls[lvl].value || '').trim().toLowerCase();
+
+        const filteredOptions = query
+            ? options.filter(function(v) { return v.toLowerCase().indexOf(query) !== -1; })
+            : options;
+
+        listEl.innerHTML = '';
+        if (filteredOptions.length === 0) {
+            listEl.innerHTML = '<div style="padding:10px; font-size:12px; color:#64748b; text-align:center;">કોઈ વિકલ્પ મળ્યો નથી.</div>';
+            return;
+        }
+
+        const frag = document.createDocumentFragment();
+        filteredOptions.forEach(function(val) {
+            const rankIdx = selList.findIndex(function(s) { return s.toLowerCase() === val.toLowerCase(); });
+            const isSelected = rankIdx !== -1;
+
+            const item = document.createElement('div');
+            item.className = 'multi-item' + (isSelected ? ' selected' : '');
+
+            const textSpan = document.createElement('span');
+            textSpan.className = 'multi-item-text';
+            textSpan.textContent = val;
+
+            const badgeSpan = document.createElement('span');
+            badgeSpan.className = 'priority-badge';
+            badgeSpan.textContent = isSelected ? ('#' + (rankIdx + 1)) : '+';
+
+            item.appendChild(textSpan);
+            item.appendChild(badgeSpan);
+
+            item.addEventListener('click', function() {
+                toggleSelection(lvl, val);
+            });
+
+            frag.appendChild(item);
+        });
+
+        listEl.appendChild(frag);
     }
 
-    function rebuildLevel3Options() {
+    function toggleSelection(lvl, val) {
+        const selList = selectedByLevel[lvl];
+        const existingIdx = selList.findIndex(function(s) { return s.toLowerCase() === val.toLowerCase(); });
+
+        if (existingIdx !== -1) {
+            selList.splice(existingIdx, 1);
+        } else {
+            selList.push(val);
+        }
+
+        renderChipsForLevel(lvl);
+        renderOptionsListForLevel(lvl);
+
+        if (lvl === 1) {
+            rebuildLevel(2, false);
+        } else if (lvl === 2) {
+            rebuildLevel(3, false);
+        } else {
+            computeAndRender();
+        }
+    }
+
+    function rebuildLevel(lvl, clearSelection) {
         if (allRows.length === 0) return;
-        const step1 = filterByLevel(allRows, col1El.value, val1El.value);
-        const step2 = filterByLevel(step1, col2El.value, val2El.value);
-        setDropdownOptions(val3El, getUniqueSortedValues(step2, col3El.value));
-        computeAndRender();
+
+        if (clearSelection) {
+            selectedByLevel[lvl] = [];
+            searchEls[lvl].value = '';
+        }
+
+        let sourceRows = allRows;
+        if (lvl >= 2) {
+            sourceRows = filterRowsBySelectedList(sourceRows, colEls[1].value, selectedByLevel[1]);
+        }
+        if (lvl >= 3) {
+            sourceRows = filterRowsBySelectedList(sourceRows, colEls[2].value, selectedByLevel[2]);
+        }
+
+        const newOpts = getUniqueSortedValues(sourceRows, colEls[lvl].value);
+        availableOptionsByLevel[lvl] = newOpts;
+
+        // Keep only selected items that still exist in current available options
+        const validSet = new Set(newOpts.map(function(v) { return v.toLowerCase(); }));
+        selectedByLevel[lvl] = selectedByLevel[lvl].filter(function(s) {
+            return validSet.has(s.toLowerCase());
+        });
+
+        renderChipsForLevel(lvl);
+        renderOptionsListForLevel(lvl);
+
+        if (lvl === 1) {
+            rebuildLevel(2, clearSelection);
+        } else if (lvl === 2) {
+            rebuildLevel(3, clearSelection);
+        } else {
+            computeAndRender();
+        }
+    }
+
+    function buildPriorityMap(selectedList) {
+        const map = new Map();
+        if (!selectedList) return map;
+        selectedList.forEach(function(val, idx) {
+            map.set(val.toLowerCase(), idx);
+        });
+        return map;
     }
 
     function computeAndRender() {
         if (allRows.length === 0) return;
-        const step1 = filterByLevel(allRows, col1El.value, val1El.value);
-        const step2 = filterByLevel(step1, col2El.value, val2El.value);
-        finalRows = filterByLevel(step2, col3El.value, val3El.value);
+
+        const c1 = colEls[1].value;
+        const c2 = colEls[2].value;
+        const c3 = colEls[3].value;
+
+        const s1 = selectedByLevel[1];
+        const s2 = selectedByLevel[2];
+        const s3 = selectedByLevel[3];
+
+        const step1 = filterRowsBySelectedList(allRows, c1, s1);
+        const step2 = filterRowsBySelectedList(step1, c2, s2);
+        const step3 = filterRowsBySelectedList(step2, c3, s3);
+
+        // Sequence rows strictly by Priority #1 -> #2 -> #3 across Level 1, Level 2, and Level 3
+        const pMap1 = buildPriorityMap(s1);
+        const pMap2 = buildPriorityMap(s2);
+        const pMap3 = buildPriorityMap(s3);
+
+        finalRows = step3.slice().sort(function(a, b) {
+            if (pMap1.size > 0) {
+                const r1A = pMap1.has((a[c1] || '').toLowerCase()) ? pMap1.get((a[c1] || '').toLowerCase()) : 999999;
+                const r1B = pMap1.has((b[c1] || '').toLowerCase()) ? pMap1.get((b[c1] || '').toLowerCase()) : 999999;
+                if (r1A !== r1B) return r1A - r1B;
+            }
+            if (pMap2.size > 0) {
+                const r2A = pMap2.has((a[c2] || '').toLowerCase()) ? pMap2.get((a[c2] || '').toLowerCase()) : 999999;
+                const r2B = pMap2.has((b[c2] || '').toLowerCase()) ? pMap2.get((b[c2] || '').toLowerCase()) : 999999;
+                if (r2A !== r2B) return r2A - r2B;
+            }
+            if (pMap3.size > 0) {
+                const r3A = pMap3.has((a[c3] || '').toLowerCase()) ? pMap3.get((a[c3] || '').toLowerCase()) : 999999;
+                const r3B = pMap3.has((b[c3] || '').toLowerCase()) ? pMap3.get((b[c3] || '').toLowerCase()) : 999999;
+                if (r3A !== r3B) return r3A - r3B;
+            }
+            return 0;
+        });
+
         renderSummaryAndTable();
     }
 
@@ -715,16 +1026,26 @@
     btnClear.addEventListener('click', function() { autoLoadExcel('AIQR3CLEAR.xlsx'); });
     btnVirtual.addEventListener('click', function() { autoLoadExcel('AIQR3VIRTUAL.xlsx'); });
 
-    col1El.addEventListener('change', rebuildLevel1Options);
-    val1El.addEventListener('change', rebuildLevel2Options);
-    col2El.addEventListener('change', rebuildLevel2Options);
-    val2El.addEventListener('change', rebuildLevel3Options);
-    col3El.addEventListener('change', rebuildLevel3Options);
-    val3El.addEventListener('change', computeAndRender);
+    [1, 2, 3].forEach(function(lvl) {
+        colEls[lvl].addEventListener('change', function() {
+            rebuildLevel(lvl, true);
+        });
+
+        searchEls[lvl].addEventListener('input', function() {
+            renderOptionsListForLevel(lvl);
+        });
+    });
+
+    document.querySelectorAll('.clear-level-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            const lvl = Number(btn.getAttribute('data-level'));
+            rebuildLevel(lvl, true);
+        });
+    });
 
     document.getElementById('resetBtn').addEventListener('click', function() {
         if (allRows.length === 0) return;
-        rebuildLevel1Options();
+        rebuildLevel(1, true);
     });
 
     document.getElementById('exportBtn').addEventListener('click', function() {
@@ -739,24 +1060,27 @@
         XLSX.writeFile(wb, baseName + '_filtered.xlsx');
     });
 
+    function formatLevelSummary(lvl) {
+        const colName = colEls[lvl].value || '-';
+        const sel = selectedByLevel[lvl];
+        if (!sel || sel.length === 0) {
+            return colName + ': All';
+        }
+        return colName + ': ' + sel.map(function(v, i) { return '#' + (i + 1) + ' ' + v; }).join(', ');
+    }
+
     document.getElementById('printBtn').addEventListener('click', function() {
         if (!finalRows || finalRows.length === 0) {
             alert('પ્રિન્ટ કરવા માટે કોઈ ડેટા નથી.');
             return;
         }
-        const c1 = col1El.value || '-';
-        const v1 = val1El.value === '__ALL__' ? 'All' : val1El.value;
-        const c2 = col2El.value || '-';
-        const v2 = val2El.value === '__ALL__' ? 'All' : val2El.value;
-        const c3 = col3El.value || '-';
-        const v3 = val3El.value === '__ALL__' ? 'All' : val3El.value;
 
         document.getElementById('printBanner').innerHTML =
             '<strong>File:</strong> ' + escapeHtml(activeFileName) + ' &nbsp;|&nbsp; ' +
-            '<strong>Filters:</strong> ' +
-            '[1. ' + escapeHtml(c1) + ': <b>' + escapeHtml(v1) + '</b>] → ' +
-            '[2. ' + escapeHtml(c2) + ': <b>' + escapeHtml(v2) + '</b>] → ' +
-            '[3. ' + escapeHtml(c3) + ': <b>' + escapeHtml(v3) + '</b>]';
+            '<strong>Priority Filters:</strong> ' +
+            '[1. ' + escapeHtml(formatLevelSummary(1)) + '] → ' +
+            '[2. ' + escapeHtml(formatLevelSummary(2)) + '] → ' +
+            '[3. ' + escapeHtml(formatLevelSummary(3)) + ']';
 
         window.print();
     });
